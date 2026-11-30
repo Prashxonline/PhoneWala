@@ -1,195 +1,178 @@
 import UIKit
-import WebKit
 
-final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
-    private var webView: WKWebView!
-    private let spinner = UIActivityIndicatorView(style: .large)
-    private let statusLabel = UILabel()
-    private let retryButton = UIButton(type: .system)
-    private var loadingTimer: Timer?
-    private var renderCheckAttempts = 0
-    private let targetURL = URL(string: "https://zimbolaclux.shop/")!
+final class ViewController: UIViewController {
+    private let navy = UIColor(red: 0.055, green: 0.12, blue: 0.22, alpha: 1)
+    private let accent = UIColor(red: 0.20, green: 0.68, blue: 0.91, alpha: 1)
+    private let emailField = UITextField()
+    private let passwordField = UITextField()
+    private let loginButton = UIButton(type: .system)
+    private let messageLabel = UILabel()
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .white
+        buildUI()
+    }
 
-        let config = WKWebViewConfiguration()
-        config.websiteDataStore = .default()
-        config.preferences.javaScriptCanOpenWindowsAutomatically = true
-        webView = WKWebView(frame: .zero, configuration: config)
-        webView.navigationDelegate = self
-        webView.uiDelegate = self
-        webView.translatesAutoresizingMaskIntoConstraints = false
-        webView.isOpaque = false
-        webView.backgroundColor = .white
-        webView.scrollView.backgroundColor = .white
-        webView.scrollView.contentInsetAdjustmentBehavior = .never
-        webView.allowsBackForwardNavigationGestures = true
-        view.addSubview(webView)
+    private func buildUI() {
+        view.backgroundColor = navy
+        let scroll = UIScrollView()
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(scroll)
+        NSLayoutConstraint.activate([
+            scroll.topAnchor.constraint(equalTo: view.topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        ])
 
-        spinner.translatesAutoresizingMaskIntoConstraints = false
-        spinner.color = .gray
-        view.addSubview(spinner)
+        let content = UIView()
+        content.translatesAutoresizingMaskIntoConstraints = false
+        scroll.addSubview(content)
+        NSLayoutConstraint.activate([
+            content.topAnchor.constraint(equalTo: scroll.topAnchor),
+            content.bottomAnchor.constraint(equalTo: scroll.bottomAnchor),
+            content.leadingAnchor.constraint(equalTo: scroll.leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: scroll.trailingAnchor),
+            content.widthAnchor.constraint(equalTo: scroll.widthAnchor)
+        ])
 
-        statusLabel.text = "Website load ho rahi hai…"
-        statusLabel.textAlignment = .center
-        statusLabel.numberOfLines = 0
-        statusLabel.font = .systemFont(ofSize: 16)
-        statusLabel.textColor = .darkGray
-        statusLabel.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(statusLabel)
+        let logo = UIImageView(image: UIImage(systemName: "bag.fill"))
+        logo.tintColor = navy
+        logo.backgroundColor = accent
+        logo.contentMode = .scaleAspectFit
+        logo.layer.cornerRadius = 22
+        logo.clipsToBounds = true
+        logo.translatesAutoresizingMaskIntoConstraints = false
+        logo.contentMode = .center
+        let logoConfig = UIImage.SymbolConfiguration(pointSize: 34, weight: .bold)
+        logo.image = UIImage(systemName: "bag.fill", withConfiguration: logoConfig)
+        
+        let brand = UILabel()
+        brand.text = "PhoneWala"
+        brand.font = .systemFont(ofSize: 31, weight: .bold)
+        brand.textColor = .white
 
-        retryButton.setTitle("Retry", for: .normal)
-        retryButton.titleLabel?.font = .boldSystemFont(ofSize: 18)
-        retryButton.translatesAutoresizingMaskIntoConstraints = false
-        retryButton.isHidden = true
-        retryButton.addTarget(self, action: #selector(retry), for: .touchUpInside)
-        view.addSubview(retryButton)
+        let tagline = UILabel()
+        tagline.text = "Welcome back"
+        tagline.font = .systemFont(ofSize: 26, weight: .semibold)
+        tagline.textColor = .white
+
+        let subtitle = UILabel()
+        subtitle.text = "Sign in to your account to continue."
+        subtitle.font = .systemFont(ofSize: 15)
+        subtitle.textColor = UIColor.white.withAlphaComponent(0.65)
+
+        let emailLabel = makeLabel("Email or phone number")
+        styleField(emailField, placeholder: "Enter email or phone", icon: "person")
+        emailField.keyboardType = .emailAddress
+        emailField.autocapitalizationType = .none
+        emailField.textContentType = .username
+
+        let passwordLabel = makeLabel("Password")
+        styleField(passwordField, placeholder: "Enter your password", icon: "lock")
+        passwordField.isSecureTextEntry = true
+        passwordField.textContentType = .password
+
+        let eye = UIButton(type: .system)
+        eye.setImage(UIImage(systemName: "eye"), for: .normal)
+        eye.tintColor = .gray
+        eye.addTarget(self, action: #selector(togglePassword), for: .touchUpInside)
+        passwordField.rightView = eye
+        passwordField.rightViewMode = .always
+
+        let forgot = UIButton(type: .system)
+        forgot.setTitle("Forgot password?", for: .normal)
+        forgot.setTitleColor(accent, for: .normal)
+        forgot.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
+        forgot.contentHorizontalAlignment = .right
+        forgot.addTarget(self, action: #selector(forgotPassword), for: .touchUpInside)
+
+        loginButton.setTitle("Sign In", for: .normal)
+        loginButton.titleLabel?.font = .systemFont(ofSize: 17, weight: .bold)
+        loginButton.setTitleColor(navy, for: .normal)
+        loginButton.backgroundColor = accent
+        loginButton.layer.cornerRadius = 15
+        loginButton.translatesAutoresizingMaskIntoConstraints = false
+        loginButton.heightAnchor.constraint(equalToConstant: 54).isActive = true
+        loginButton.addTarget(self, action: #selector(loginTapped), for: .touchUpInside)
+
+        messageLabel.text = ""
+        messageLabel.textColor = UIColor.white.withAlphaComponent(0.6)
+        messageLabel.font = .systemFont(ofSize: 13)
+        messageLabel.textAlignment = .center
+        messageLabel.numberOfLines = 0
+
+        let footer = UILabel()
+        footer.text = "Secure sign-in • PhoneWala"
+        footer.font = .systemFont(ofSize: 13)
+        footer.textColor = UIColor.white.withAlphaComponent(0.4)
+        footer.textAlignment = .center
+
+        let stack = UIStackView(arrangedSubviews: [logo, brand, tagline, subtitle, emailLabel, emailField, passwordLabel, passwordField, forgot, loginButton, messageLabel, footer])
+        stack.axis = .vertical
+        stack.spacing = 15
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(stack)
+        logo.heightAnchor.constraint(equalToConstant: 72).isActive = true
+        logo.widthAnchor.constraint(equalToConstant: 72).isActive = true
+        logo.leadingAnchor.constraint(equalTo: stack.leadingAnchor).isActive = true
+        emailField.heightAnchor.constraint(equalToConstant: 54).isActive = true
+        passwordField.heightAnchor.constraint(equalToConstant: 54).isActive = true
 
         NSLayoutConstraint.activate([
-            webView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            webView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            spinner.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            spinner.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: -24),
-            statusLabel.topAnchor.constraint(equalTo: spinner.bottomAnchor, constant: 16),
-            statusLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
-            statusLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
-            retryButton.topAnchor.constraint(equalTo: statusLabel.bottomAnchor, constant: 16),
-            retryButton.centerXAnchor.constraint(equalTo: view.centerXAnchor)
+            stack.topAnchor.constraint(equalTo: content.safeAreaLayoutGuide.topAnchor, constant: 40),
+            stack.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 28),
+            stack.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -28),
+            stack.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -35)
         ])
-        loadWebsite()
     }
 
-    private func loadWebsite() {
-        loadingTimer?.invalidate()
-        renderCheckAttempts = 0
-        retryButton.isHidden = true
-        statusLabel.text = "Website load ho rahi hai…"
-        statusLabel.isHidden = false
-        spinner.startAnimating()
-        view.bringSubviewToFront(spinner)
-        view.bringSubviewToFront(statusLabel)
+    private func makeLabel(_ text: String) -> UILabel {
+        let label = UILabel()
+        label.text = text
+        label.font = .systemFont(ofSize: 14, weight: .semibold)
+        label.textColor = UIColor.white.withAlphaComponent(0.85)
+        return label
+    }
 
-        loadingTimer = Timer.scheduledTimer(withTimeInterval: 45, repeats: false) { [weak self] _ in
-            guard let self = self else { return }
-            self.webView.stopLoading()
-            self.showError("Website load hone mein zyada samay lag raha hai. Internet check karke Retry karein.")
+    private func styleField(_ field: UITextField, placeholder: String, icon: String) {
+        field.placeholder = placeholder
+        field.backgroundColor = UIColor.white
+        field.layer.cornerRadius = 14
+        field.layer.borderWidth = 1
+        field.layer.borderColor = UIColor.white.withAlphaComponent(0.12).cgColor
+        field.leftView = UIImageView(image: UIImage(systemName: icon))
+        if let iconView = field.leftView as? UIImageView {
+            iconView.tintColor = .gray
+            iconView.contentMode = .center
+            iconView.frame = CGRect(x: 0, y: 0, width: 46, height: 54)
         }
-        webView.load(URLRequest(url: targetURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 45))
+        field.leftViewMode = .always
+        field.font = .systemFont(ofSize: 16)
+        field.textColor = .black
+        field.clearButtonMode = .whileEditing
+        field.translatesAutoresizingMaskIntoConstraints = false
     }
 
-    @objc private func retry() { loadWebsite() }
-
-    private func showError(_ message: String) {
-        loadingTimer?.invalidate()
-        spinner.stopAnimating()
-        statusLabel.text = message
-        statusLabel.isHidden = false
-        retryButton.isHidden = false
-        view.bringSubviewToFront(statusLabel)
-        view.bringSubviewToFront(retryButton)
+    @objc private func togglePassword() {
+        passwordField.isSecureTextEntry.toggle()
     }
 
-    private func verifyPageRendered() {
-        renderCheckAttempts += 1
-        let script = """
-        (() => {
-          const body = document.body;
-          const root = document.documentElement;
-          const text = body ? (body.innerText || '').trim() : '';
-          const bodyHeight = body ? Math.max(body.scrollHeight, body.offsetHeight) : 0;
-          const rootHeight = root ? Math.max(root.scrollHeight, root.offsetHeight) : 0;
-          const visible = body && getComputedStyle(body).display !== 'none' &&
-            getComputedStyle(body).visibility !== 'hidden';
-          return {
-            ready: document.readyState,
-            hasBody: !!body,
-            visible: !!visible,
-            textLength: text.length,
-            bodyHeight: bodyHeight,
-            rootHeight: rootHeight,
-            title: document.title || ''
-          };
-        })();
-        """
-        webView.evaluateJavaScript(script) { [weak self] result, error in
-            guard let self = self else { return }
-            if let error = error {
-                print("PhoneWala render check error: \(error.localizedDescription)")
-                self.retryOrReportRenderFailure()
-                return
-            }
-            let info = result as? [String: Any] ?? [:]
-            let textLength = info["textLength"] as? Int ?? 0
-            let bodyHeight = info["bodyHeight"] as? Int ?? 0
-            let rootHeight = info["rootHeight"] as? Int ?? 0
-            let visible = info["visible"] as? Bool ?? false
-            let ready = info["ready"] as? String ?? "unknown"
-            print("PhoneWala page diagnostics: \(info)")
+    @objc private func forgotPassword() {
+        let alert = UIAlertController(title: "Forgot password?", message: "Password reset needs to be connected to your account service.", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        present(alert, animated: true)
+    }
 
-            // A body may intentionally contain mostly images/canvas, so accept
-            // either visible text or a non-trivial rendered document height.
-            if ready == "complete" && visible && (textLength > 0 || max(bodyHeight, rootHeight) > 100) {
-                self.loadingTimer?.invalidate()
-                self.spinner.stopAnimating()
-                self.statusLabel.isHidden = true
-                self.retryButton.isHidden = true
-            } else {
-                self.retryOrReportRenderFailure()
-            }
+    @objc private func loginTapped() {
+        guard let email = emailField.text, !email.trimmingCharacters(in: .whitespaces).isEmpty,
+              let password = passwordField.text, !password.isEmpty else {
+            messageLabel.text = "Please enter both your email/phone and password."
+            return
         }
-    }
-
-    private func retryOrReportRenderFailure() {
-        if renderCheckAttempts < 4 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
-                self?.verifyPageRendered()
-            }
-        } else {
-            showError("Website open hui, lekin content display nahi hua. Retry karein ya website owner se check karwayein.")
-        }
-    }
-
-    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-        spinner.startAnimating()
-        retryButton.isHidden = true
-        statusLabel.isHidden = false
-        statusLabel.text = "Website load ho rahi hai…"
-    }
-
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        // Do not hide the loading UI just because navigation finished.
-        // Give the site's JavaScript a moment to hydrate/render, then inspect DOM.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
-            self?.verifyPageRendered()
-        }
-    }
-
-    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        print("PhoneWala navigation error: \(error.localizedDescription)")
-        showError("Website load nahi hui: \(error.localizedDescription)")
-    }
-
-    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        print("PhoneWala provisional navigation error: \(error.localizedDescription)")
-        showError("Website load nahi hui: \(error.localizedDescription)")
-    }
-
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        print("PhoneWala: WebKit content process terminated")
-        showError("Website process band ho gaya. Retry karke dobara kholein.")
-    }
-
-    func webView(_ webView: WKWebView, didReceiveServerRedirectForProvisionalNavigation navigation: WKNavigation!) {
-        print("PhoneWala redirect: \(webView.url?.absoluteString ?? "unknown")")
-    }
-
-    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
-        let alert = UIAlertController(title: "Website", message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler() })
+        messageLabel.text = ""
+        let alert = UIAlertController(title: "Login UI ready", message: "The login screen is ready, but authentication must be connected to your backend before sign-in can work.", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
         present(alert, animated: true)
     }
 }
