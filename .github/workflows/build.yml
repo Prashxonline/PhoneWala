@@ -1,9 +1,7 @@
-name: Build PhoneWala
+name: Build PhoneWala IPA
 
 on:
   push:
-    branches: [main]
-  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -12,6 +10,22 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build Simulator App
+
+      - name: Build for iPhone (unsigned)
         run: |
-          xcodebuild -project PhoneWala.xcodeproj -scheme PhoneWala -sdk iphonesimulator -configuration Release CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -project PhoneWala.xcodeproj -scheme PhoneWala -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/PhoneWala.app"
+          test -d "$APP_PATH"
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          /usr/bin/zip -r PhoneWala-unsigned.ipa Payload
+          
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhoneWala-unsigned-IPA
+          path: PhoneWala-unsigned.ipa
+          retention-days: 7
