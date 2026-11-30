@@ -13,23 +13,28 @@ jobs:
 
       - name: Generate app icon assets
         run: |
+          mkdir -p PhoneWala/Assets.xcassets/AppIcon.appiconset
           cat > icon.swift <<'SWIFT'
-          import UIKit
-          import CoreGraphics
+          import AppKit
+          import Foundation
           func makeIcon(size: Int, path: String) {
-            let renderer = UIGraphicsImageRenderer(size: CGSize(width: size, height: size))
-            let image = renderer.image { ctx in
-              let rect = CGRect(x: 0, y: 0, width: size, height: size)
-              UIColor(red: 0.05, green: 0.16, blue: 0.28, alpha: 1).setFill()
-              ctx.fill(rect)
-              let inset = CGFloat(size) * 0.13
-              let rounded = UIBezierPath(roundedRect: rect.insetBy(dx: inset, dy: inset), cornerRadius: CGFloat(size)*0.20)
-              UIColor(red: 0.12, green: 0.65, blue: 0.82, alpha: 1).setFill()
-              rounded.fill()
-              let symbol = UIImage(systemName: "cart.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: CGFloat(size)*0.48, weight: .bold))!
-              symbol.withTintColor(.white, renderingMode: .alwaysOriginal).draw(in: CGRect(x: CGFloat(size)*0.26, y: CGFloat(size)*0.26, width: CGFloat(size)*0.48, height: CGFloat(size)*0.48))
+            let image = NSImage(size: NSSize(width: size, height: size))
+            image.lockFocus()
+            NSColor(calibratedRed: 0.05, green: 0.16, blue: 0.28, alpha: 1).setFill()
+            NSBezierPath(rect: NSRect(x: 0, y: 0, width: size, height: size)).fill()
+            let inset = CGFloat(size) * 0.13
+            let tile = NSBezierPath(roundedRect: NSRect(x: inset, y: inset, width: CGFloat(size)-2*inset, height: CGFloat(size)-2*inset), xRadius: CGFloat(size)*0.20, yRadius: CGFloat(size)*0.20)
+            NSColor(calibratedRed: 0.12, green: 0.65, blue: 0.82, alpha: 1).setFill()
+            tile.fill()
+            if let symbol = NSImage(systemSymbolName: "cart.fill", accessibilityDescription: nil) {
+              let config = NSImage.SymbolConfiguration(pointSize: CGFloat(size)*0.48, weight: .bold)
+              let icon = symbol.withSymbolConfiguration(config)!
+              icon.draw(in: NSRect(x: CGFloat(size)*0.26, y: CGFloat(size)*0.26, width: CGFloat(size)*0.48, height: CGFloat(size)*0.48), from: .zero, operation: .sourceOver, fraction: 1)
             }
-            try! image.pngData()!.write(to: URL(fileURLWithPath: path))
+            image.unlockFocus()
+            let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil)!
+            let rep = NSBitmapImageRep(cgImage: cg)
+            try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: path))
           }
           makeIcon(size: 120, path: "PhoneWala/Assets.xcassets/AppIcon.appiconset/AppIcon-60@2x.png")
           makeIcon(size: 180, path: "PhoneWala/Assets.xcassets/AppIcon.appiconset/AppIcon-60@3x.png")
