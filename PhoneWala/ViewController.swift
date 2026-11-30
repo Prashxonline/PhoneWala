@@ -1,45 +1,46 @@
 import UIKit
 import WebKit
 
-final class ViewController: UIViewController, WKNavigationDelegate {
+final class ViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
     private var webView: WKWebView!
     private let spinner = UIActivityIndicatorView(style: .large)
-    private let errorView = UIView()
-    private let errorLabel = UILabel()
+    private let statusLabel = UILabel()
     private let retryButton = UIButton(type: .system)
+    private var loadingTimer: Timer?
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = .white
 
         let config = WKWebViewConfiguration()
+        config.websiteDataStore = .default()
         webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
+        webView.uiDelegate = self
         webView.translatesAutoresizingMaskIntoConstraints = false
+        webView.isOpaque = false
+        webView.backgroundColor = .white
+        webView.scrollView.backgroundColor = .white
         webView.allowsBackForwardNavigationGestures = true
         view.addSubview(webView)
 
         spinner.translatesAutoresizingMaskIntoConstraints = false
-        spinner.hidesWhenStopped = true
+        spinner.color = .gray
         view.addSubview(spinner)
 
-        errorView.translatesAutoresizingMaskIntoConstraints = false
-        errorView.backgroundColor = .systemBackground
-        errorView.isHidden = true
-        view.addSubview(errorView)
-
-        errorLabel.text = "Website load nahi hui. Internet check karke dobara try karein."
-        errorLabel.numberOfLines = 0
-        errorLabel.textAlignment = .center
-        errorLabel.font = .systemFont(ofSize: 17)
-        errorLabel.translatesAutoresizingMaskIntoConstraints = false
-        errorView.addSubview(errorLabel)
+        statusLabel.text = "Website load ho rahi hai…"
+        statusLabel.textAlignment = .center
+        statusLabel.numberOfLines = 0
+        statusLabel.font = .systemFont(ofSize: 16)
+        statusLabel.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(statusLabel)
 
         retryButton.setTitle("Retry", for: .normal)
         retryButton.titleLabel?.font = .boldSystemFont(ofSize: 18)
         retryButton.translatesAutoresizingMaskIntoConstraints = false
+        retryButton.isHidden = true
         retryButton.addTarget(self, action: #selector(retry), for: .touchUpInside)
-        errorView.addSubview(retryButton)
+        view.addSubview(retryButton)
 
         NSLayoutConstraint.activate([
             webView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
@@ -47,53 +48,64 @@ final class ViewController: UIViewController, WKNavigationDelegate {
             webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             spinner.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            spinner.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-            errorView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            errorView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            errorView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            errorView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            errorLabel.centerXAnchor.constraint(equalTo: errorView.centerXAnchor),
-            errorLabel.centerYAnchor.constraint(equalTo: errorView.centerYAnchor, constant: -20),
-            errorLabel.leadingAnchor.constraint(equalTo: errorView.leadingAnchor, constant: 30),
-            errorLabel.trailingAnchor.constraint(equalTo: errorView.trailingAnchor, constant: -30),
-            retryButton.topAnchor.constraint(equalTo: errorLabel.bottomAnchor, constant: 24),
-            retryButton.centerXAnchor.constraint(equalTo: errorView.centerXAnchor)
+            spinner.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: -24),
+            statusLabel.topAnchor.constraint(equalTo: spinner.bottomAnchor, constant: 16),
+            statusLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
+            statusLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
+            retryButton.topAnchor.constraint(equalTo: statusLabel.bottomAnchor, constant: 16),
+            retryButton.centerXAnchor.constraint(equalTo: view.centerXAnchor)
         ])
         loadWebsite()
     }
 
     private func loadWebsite() {
-        errorView.isHidden = true
+        retryButton.isHidden = true
+        statusLabel.text = "Website load ho rahi hai…"
+        statusLabel.isHidden = false
         spinner.startAnimating()
+        loadingTimer?.invalidate()
+        loadingTimer = Timer.scheduledTimer(withTimeInterval: 25, repeats: false) { [weak self] _ in
+            guard let self = self, self.webView.url == nil || self.webView.isLoading else { return }
+            self.webView.stopLoading()
+            self.showError("Loading timeout. Internet check karke Retry karein.")
+        }
         guard let url = URL(string: "https://zimbolaclux.shop/") else {
-            showError()
+            showError("Website address invalid hai.")
             return
         }
-        webView.load(URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30))
+        webView.load(URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 45))
     }
 
     @objc private func retry() { loadWebsite() }
 
-    private func showError() {
+    private func showError(_ message: String) {
+        loadingTimer?.invalidate()
         spinner.stopAnimating()
-        errorView.isHidden = false
+        statusLabel.text = message
+        statusLabel.isHidden = false
+        retryButton.isHidden = false
+        view.bringSubviewToFront(statusLabel)
+        view.bringSubviewToFront(retryButton)
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         spinner.startAnimating()
-        errorView.isHidden = true
+        retryButton.isHidden = true
+        statusLabel.text = "Website load ho rahi hai…"
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        loadingTimer?.invalidate()
         spinner.stopAnimating()
-        errorView.isHidden = true
+        statusLabel.isHidden = true
+        retryButton.isHidden = true
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        showError()
+        showError("Website load nahi hui. Internet check karke Retry karein.")
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        showError()
+        showError("Website load nahi hui. Internet check karke Retry karein.")
     }
 }
