@@ -11,6 +11,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Generate app icon assets
+        run: |
+          cat > icon.swift <<'SWIFT'
+          import UIKit
+          import CoreGraphics
+          func makeIcon(size: Int, path: String) {
+            let renderer = UIGraphicsImageRenderer(size: CGSize(width: size, height: size))
+            let image = renderer.image { ctx in
+              let rect = CGRect(x: 0, y: 0, width: size, height: size)
+              UIColor(red: 0.05, green: 0.16, blue: 0.28, alpha: 1).setFill()
+              ctx.fill(rect)
+              let inset = CGFloat(size) * 0.13
+              let rounded = UIBezierPath(roundedRect: rect.insetBy(dx: inset, dy: inset), cornerRadius: CGFloat(size)*0.20)
+              UIColor(red: 0.12, green: 0.65, blue: 0.82, alpha: 1).setFill()
+              rounded.fill()
+              let symbol = UIImage(systemName: "cart.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: CGFloat(size)*0.48, weight: .bold))!
+              symbol.withTintColor(.white, renderingMode: .alwaysOriginal).draw(in: CGRect(x: CGFloat(size)*0.26, y: CGFloat(size)*0.26, width: CGFloat(size)*0.48, height: CGFloat(size)*0.48))
+            }
+            try! image.pngData()!.write(to: URL(fileURLWithPath: path))
+          }
+          makeIcon(size: 120, path: "PhoneWala/Assets.xcassets/AppIcon.appiconset/AppIcon-60@2x.png")
+          makeIcon(size: 180, path: "PhoneWala/Assets.xcassets/AppIcon.appiconset/AppIcon-60@3x.png")
+          SWIFT
+          swift icon.swift
+
       - name: Build for iPhone (unsigned)
         run: |
           xcodebuild -project PhoneWala.xcodeproj -scheme PhoneWala -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
@@ -22,7 +47,7 @@ jobs:
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
           /usr/bin/zip -r PhoneWala-unsigned.ipa Payload
-          
+
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
