@@ -1,0 +1,14 @@
+name: Build iOS App
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Simulator App
+        run: xcodebuild -project PhoneWala.xcodeproj -scheme PhoneWala -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
