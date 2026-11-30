@@ -14,7 +14,8 @@ A1000000000000000000000D={isa=PBXFileReference; lastKnownFileType=folder.assetca
 A1000000000000000000000E={isa=PBXBuildFile; fileRef=A1000000000000000000000A;};
 A1000000000000000000000F={isa=PBXBuildFile; fileRef=A1000000000000000000000B;};
 A10000000000000000000006={isa=PBXSourcesBuildPhase; buildActionMask=2147483647; files=(A1000000000000000000000E,A1000000000000000000000F); runOnlyForDeploymentPostprocessing=0;};
-A10000000000000000000010={isa=PBXResourcesBuildPhase; buildActionMask=2147483647; files=(); runOnlyForDeploymentPostprocessing=0;};
+A10000000000000000000010={isa=PBXResourcesBuildPhase; buildActionMask=2147483647; files=(A10000000000000000000017); runOnlyForDeploymentPostprocessing=0;};
+A10000000000000000000017={isa=PBXBuildFile; fileRef=A1000000000000000000000D;};
 A10000000000000000000011={isa=PBXFrameworksBuildPhase; buildActionMask=2147483647; files=();};
 A10000000000000000000009={isa=PBXNativeTarget; buildConfigurationList=A10000000000000000000012; buildPhases=(A10000000000000000000011,A10000000000000000000006,A10000000000000000000010); buildRules=(); dependencies=(); name=PhoneWala; productName=PhoneWala; productReference=A10000000000000000000005; productType="com.apple.product-type.application";};
 A10000000000000000000008={isa=XCConfigurationList; buildConfigurations=(A10000000000000000000013,A10000000000000000000014); defaultConfigurationName=Release;};
