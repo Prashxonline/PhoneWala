@@ -111,7 +111,7 @@ final class InputField: UIView {
     let trailingButton = UIButton(type: .system)
     private let iconView = UIImageView()
 
-    private var isFocused = false
+    private var hasInputFocus = false
     var hasError = false { didSet { refreshAppearance() } }
 
     init(icon: String, placeholder: String) {
@@ -160,7 +160,7 @@ final class InputField: UIView {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func setFocused(_ focused: Bool) {
-        isFocused = focused
+        hasInputFocus = focused
         refreshAppearance()
     }
 
@@ -172,7 +172,7 @@ final class InputField: UIView {
             borderColor = Theme.error
             fill = Theme.error.withAlphaComponent(0.08)
             iconColor = Theme.error
-        } else if isFocused {
+        } else if hasInputFocus {
             borderColor = Theme.accent
             fill = UIColor.white.withAlphaComponent(0.11)
             iconColor = Theme.accentLight
